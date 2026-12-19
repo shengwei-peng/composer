@@ -120,3 +120,19 @@ def test_ema_algorithm(params, model_cls, minimal_state, empty_logger):
     # Check if the training model is swapped back in for training
     algorithm.apply(Event.EVAL_END, state, empty_logger)
     validate_model(state.model, training_updated_model)
+
+
+def test_ema_load_legacy_state_dict_requires_initialized_ema_model():
+    algorithm = EMA(half_life=None, smoothing=0.99, update_interval='1ba')
+    legacy_state = {
+        'ema_weights_active': False,
+        'training_model': {},
+        'ema_model': {},
+    }
+    with pytest.raises(
+        ValueError,
+        match='ema_model must be initialized before loading state dicts from versions earlier than 0.13.0',
+    ):
+        algorithm.load_state_dict(legacy_state)
+    assert 'training_model' in legacy_state
+
